@@ -1,0 +1,13 @@
+services:
+  # 论坛 Web 服务
+  forum-app:
+    # 告诉 compose 使用当前目录的 Dockerfile 进行构建
+    build: .
+    container_name: campus_forum_container
+    # 端口映射：宿主机端口 : 容器内端口
+    ports:
+      - "8000:8000"
+    # 数据卷挂载：把电脑本地的 ./data 目录映射到容器内的 /app/data
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>校园生活论坛 NextGen - 弹性高阶社区</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="min-h-screen flex flex-col text-slate-800">
+
+  <!-- 1. 顶部全局导航栏 -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+      <!-- Logo -->
+      <div class="flex items-center space-x-3 cursor-pointer" onclick="loadPostsFeed(); showToast('已刷新到最新内容')">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center text-xl shadow-md">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold text-slate-900 leading-none">校园生活社区</h1>
+            <span class="text-[10px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-md font-semibold tracking-wide">V2.0 PRO</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">模块化前后端 • 关注互动 • 违规下架管理</p>
+        </div>
+      </div>
+
+      <!-- 用户操作区 -->
+      <div id="nav-user-area" class="flex items-center space-x-3">
+        <!-- 未登录状态 -->
+        <div id="nav-guest" class="flex items-center space-x-2">
+          <button onclick="openAuthModal('login')" class="text-sm px-4 py-1.5 rounded-full border border-slate-300 hover:border-slate-400 font-medium text-slate-700 transition">登录</button>
+          <button onclick="openAuthModal('register')" class="text-sm px-4 py-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm transition">快速注册</button>
+        </div>
+
+        <!-- 已登录状态 -->
+        <div id="nav-auth" class="hidden flex items-center space-x-2.5">
+          <!-- 在线状态快捷下拉菜单 (只有在线和隐藏) -->
+          <div class="relative">
+            <button onclick="document.getElementById('status-dropdown').classList.toggle('hidden')" class="flex items-center space-x-1.5 text-xs bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-full transition">
+              <span id="user-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <span id="user-status-text" class="text-slate-600 font-medium">在线</span>
+              <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 ml-0.5"></i>
+            </button>
+            <div id="status-dropdown" class="absolute right-0 mt-1.5 w-32 bg-white rounded-xl shadow-lg border border-slate-100 py-1 hidden z-50">
+              <button onclick="handleOnlineStatusChange('online')" class="w-full text-left px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> 在线
+              </button>
+              <button onclick="handleOnlineStatusChange('hidden')" class="w-full text-left px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-500"></span> 隐藏 (隐身互惠)
+              </button>
+            </div>
+          </div>
+
+          <!-- 通知中心小铃铛 -->
+          <button onclick="openNotificationsModal()" title="系统与互动通知" class="relative p-2 text-slate-600 hover:text-blue-600 hover:bg-slate-100 rounded-full transition">
+            <i class="fa-regular fa-bell text-base"></i>
+            <span id="notif-badge" class="hidden absolute top-1 right-1 w-2 h-2 bg-amber-500 rounded-full"></span>
+          </button>
+
+          <!-- 私信消息纸飞机 -->
+          <button onclick="openMessagesDrawer()" title="私信消息" class="relative p-2 text-slate-600 hover:text-blue-600 hover:bg-slate-100 rounded-full transition">
+            <i class="fa-regular fa-paper-plane text-base"></i>
+            <span id="msg-badge" class="hidden absolute top-1 right-1 w-2 h-2 bg-blue-600 rounded-full"></span>
+          </button>
+
+          <!-- 用户名与头像（点击打开个人资料与“我的帖子管理”） -->
+          <div onclick="openProfileModal()" class="flex items-center space-x-2 cursor-pointer hover:opacity-85 transition">
+            <img id="nav-avatar" src="https://api.dicebear.com/7.x/identicon/svg?seed=avatar" class="w-8 h-8 rounded-full border border-slate-200 object-cover bg-slate-100" />
+            <div class="text-left leading-tight hidden sm:block">
+              <p id="nav-name" class="text-xs font-bold text-slate-800"></p>
+              <p id="nav-subname" class="text-[10px] text-slate-400"></p>
+            </div>
+          </div>
+
+          <!-- 管理员控制台入口 -->
+          <button id="nav-admin-btn" onclick="openAdminModal()" class="hidden px-2.5 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-bold transition flex items-center gap-1.5 shadow-2xs">
+            <i class="fa-solid fa-shield-halved"></i> <span>管理后台</span>
+          </button>
+
+          <!-- 发帖大按钮 -->
+          <button onclick="openPostModal()" class="px-4 py-1.5 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-sm font-semibold shadow-sm flex items-center gap-1.5">
+            <i class="fa-solid fa-pen-nib text-xs"></i> <span>发布</span>
+          </button>
+
+          <!-- 登出 -->
+          <button onclick="handleUserLogout()" title="登出" class="text-slate-400 hover:text-red-500 p-1.5">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. 主页面内容 -->
+  <main class="max-w-4xl mx-auto px-4 py-6 flex-1 w-full space-y-6">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex items-center gap-3">
+      <div class="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-lg shrink-0">
+        <i class="fa-regular fa-paper-plane"></i>
+      </div>
+      <input type="text" placeholder="校园里有什么新鲜事？支持图文、投票、链接分享..." readonly onclick="openPostModal()" class="bg-slate-50 hover:bg-slate-100 cursor-pointer flex-1 rounded-xl px-4 py-2.5 text-sm text-slate-500 border border-slate-200 focus:outline-none transition">
+      <button onclick="openPostModal()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-xs shrink-0">发表动态</button>
+    </div>
+
+    <!-- 帖子列表 -->
+    <div id="posts-container" class="space-y-5">
+      <div class="text-center py-20 text-slate-400">
+        <i class="fa-solid fa-circle-notch fa-spin text-3xl mb-3 text-blue-500"></i>
+        <p class="text-sm font-medium">正在拉取精彩动态...</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- 3. 模态框：注册与登录（精简设计：无需扩展资料） -->
+  <div id="auth-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl fade-in">
+      <div class="flex justify-between items-center mb-5">
+        <h3 id="auth-modal-title" class="text-xl font-bold text-slate-900">账号登录</h3>
+        <button onclick="closeModal('auth-modal')" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="submitAuthForm(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">用户名 / 账号 (唯一)</label>
+          <input type="text" id="auth-username" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="如 student_2026">
+        </div>
+        <div id="auth-nickname-box" class="hidden">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">昵称 (对外显示)</label>
+          <input type="text" id="auth-nickname" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="如 晨曦同学">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">密码</label>
+          <input type="password" id="auth-password" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="至少4位">
+        </div>
+        <p id="auth-error" class="text-xs text-red-500 hidden font-medium"></p>
+        <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-md transition">登录</button>
+      </form>
+      <div class="mt-4 text-center text-xs text-slate-500">
+        <span id="auth-switch-text">还没有账号？</span>
+        <button onclick="toggleAuthMode()" class="text-blue-600 font-semibold hover:underline ml-1" id="auth-switch-btn">立即注册</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 模态框：个人资料与“我的帖子管理 (含被删除状态与彻底删除)” -->
+  <div id="profile-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-3xl w-full max-w-lg p-6 shadow-2xl fade-in max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold text-slate-900">个人主页与我的帖子</h3>
+        <button onclick="closeModal('profile-modal')" class="text-slate-400 hover:text-slate-600 text-2xl">&times;</button>
+      </div>
+
+      <!-- 统计栏 -->
+      <div class="flex items-center justify-around p-3 bg-blue-50/70 border border-blue-100 rounded-2xl mb-4 text-center">
+        <div class="cursor-pointer" onclick="showRelationsModal('following')">
+          <p id="profile-following-cnt" class="text-base font-bold text-blue-900">0</p>
+          <p class="text-[11px] text-blue-600 font-medium">关注</p>
+        </div>
+        <div class="w-px h-6 bg-blue-200"></div>
+        <div class="cursor-pointer" onclick="showRelationsModal('followers')">
+          <p id="profile-followers-cnt" class="text-base font-bold text-blue-900">0</p>
+          <p class="text-[11px] text-blue-600 font-medium">粉丝</p>
+        </div>
+        <div class="w-px h-6 bg-blue-200"></div>
+        <div class="cursor-pointer" onclick="openBlacklistModal()">
+          <p class="text-base font-bold text-slate-700"><i class="fa-solid fa-user-slash text-xs"></i></p>
+          <p class="text-[11px] text-slate-600 font-medium">黑名单</p>
+        </div>
+      </div>
+
+      <!-- 选项卡 1：我的帖子管理（包含被管理员删除的，可彻底删除） -->
+      <div class="mb-5">
+        <h4 class="text-xs font-bold text-slate-800 mb-2 flex items-center gap-1.5">
+          <i class="fa-solid fa-list-check text-blue-600"></i> 我发布的全部动态 (被下架的内容仅在此处可见)
+        </h4>
+        <div id="my-posts-list" class="max-h-48 overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- 选项卡 2：资料设置与弹性扩展 (星座、爱好) -->
+      <form onsubmit="saveProfileSettings(event)" class="space-y-3 pt-3 border-t border-slate-100">
+        <h4 class="text-xs font-bold text-slate-800">资料与弹性扩展设置</h4>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">昵称</label>
+          <input type="text" id="edit-nickname" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">个人简介 (Bio)</label>
+          <textarea id="edit-bio" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"></textarea>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-xl space-y-2 text-xs border border-slate-200">
+          <div class="flex items-center gap-2">
+            <span class="w-16 text-slate-500 font-medium">星座:</span>
+            <input type="text" id="edit-constellation" class="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white">
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-16 text-slate-500 font-medium">爱好:</span>
+            <input type="text" id="edit-hobbies" placeholder="以英文或中文逗号隔开" class="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white">
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-16 text-slate-500 font-medium">MBTI:</span>
+            <input type="text" id="edit-mbti" placeholder="如 INFP / ENTJ" class="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('profile-modal')" class="px-4 py-2 border border-slate-200 rounded-xl text-xs text-slate-600">取消</button>
+          <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs">保存资料</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. 模态框：系统与互动通知列表 -->
+  <div id="notifications-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl fade-in max-h-[85vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+          <i class="fa-regular fa-bell text-amber-500"></i> 系统与互动通知
+        </h3>
+        <button onclick="closeModal('notifications-modal')" class="text-slate-400 hover:text-slate-600 text-2xl">&times;</button>
+      </div>
+      <p class="text-xs text-slate-400 mb-3">包含收到的点赞、评论、违规下架通知与举报反馈。</p>
+      <div id="notifications-list" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- 6. 模态框：黑名单 -->
+  <div id="blacklist-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl fade-in max-h-[85vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-1.5 text-slate-800">
+          <i class="fa-solid fa-user-slash text-red-500"></i> 我的黑名单
+        </h3>
+        <button onclick="closeModal('blacklist-modal')" class="text-slate-400 hover:text-slate-600 text-2xl">&times;</button>
+      </div>
+      <div id="blacklist-items" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- 7. 模态框：关注/粉丝 -->
+  <div id="relation-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl fade-in max-h-[85vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-4">
+        <h3 id="relation-modal-title" class="text-base font-bold text-slate-900">关注列表</h3>
+        <button onclick="closeModal('relation-modal')" class="text-slate-400 hover:text-slate-600 text-2xl">&times;</button>
+      </div>
+      <div id="relation-items" class="space-y-2.5"></div>
+    </div>
+  </div>
+
+  <!-- 8. 抽屉：私信即时聊天 -->
+  <div id="messages-drawer" class="fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+      <div class="flex items-center space-x-2">
+        <button id="chat-back-btn" onclick="loadConversations()" class="hidden text-slate-500 hover:text-slate-800 pr-1"><i class="fa-solid fa-arrow-left"></i></button>
+        <h3 id="messages-header-title" class="font-bold text-slate-900 text-base">私信消息</h3>
+      </div>
+      <button onclick="closeMessagesDrawer()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+    </div>
+    <div id="conversation-list-view" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+    <div id="chat-detail-view" class="hidden flex-1 flex flex-col h-full overflow-hidden">
+      <div id="chat-message-stream" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50"></div>
+      <div class="p-3 border-t border-slate-200 bg-white">
+        <form onsubmit="submitDirectMessage(event)" class="flex items-center gap-2">
+          <input type="text" id="chat-input-text" placeholder="输入私信内容..." class="flex-1 px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-blue-500">
+          <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold">发送</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. 模态框：发帖 (图片智能压缩至 <600KB，最多9张) -->
+  <div id="post-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-3xl w-full max-w-xl p-6 shadow-2xl fade-in max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-4">
+        <div class="flex items-center space-x-3">
+          <button type="button" id="tab-normal-post" onclick="switchPostType('normal')" class="text-sm font-bold pb-1 border-b-2 border-blue-600 text-blue-600">常规帖子 (图文/投票)</button>
+          <button type="button" id="tab-share-post" onclick="switchPostType('share_link')" class="text-sm font-semibold pb-1 border-b-2 border-transparent text-slate-400">分享链接帖子</button>
+        </div>
+        <button onclick="closeModal('post-modal')" class="text-slate-400 hover:text-slate-600 text-2xl">&times;</button>
+      </div>
+
+      <form onsubmit="submitCreatePost(event)" class="space-y-4">
+        <div id="normal-post-fields" class="space-y-3">
+          <div>
+            <input type="text" id="post-title" placeholder="帖子标题（必填）" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm font-bold focus:ring-2 focus:ring-blue-500 focus:outline-none">
+          </div>
+          <div>
+            <textarea id="post-content" rows="4" placeholder="写下你的想法...支持中英文与 Emoji 表情包🍁🎉" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+          </div>
+
+          <!-- 图片智能压缩至 600KB 以下，最多 9 张 -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-semibold text-slate-600 flex items-center gap-1">
+                <i class="fa-regular fa-image text-blue-600"></i> 附带图片 (最多9张，本地智能压缩至 &lt; 600KB)
+              </span>
+              <span id="image-count-indicator" class="text-[10px] text-slate-400">已选 0 / 9 张</span>
+            </div>
+            <div id="image-preview-grid" class="grid grid-cols-4 gap-2 mb-2"></div>
+            <label id="upload-image-btn" class="cursor-pointer border-2 border-dashed border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 rounded-xl p-3 flex flex-col items-center justify-center transition">
+              <i class="fa-solid fa-cloud-arrow-up text-xl text-slate-400 mb-1"></i>
+              <span class="text-xs text-slate-500 font-medium">点击添加图片 (前端自动等比压缩)</span>
+              <input type="file" id="post-image-input" accept="image/*" multiple onchange="handleImagePick(event)" class="hidden">
+            </label>
+          </div>
+
+          <!-- 投票插件 (支持 2-6 个选项，投票后解锁票数) -->
+          <div class="bg-indigo-50/50 p-3.5 rounded-2xl border border-indigo-100 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <i class="fa-solid fa-square-poll-vertical text-indigo-600"></i> 发起投票插件 (可选，支持 2-6 个选项)
+              </span>
+              <input type="checkbox" id="enable-poll" onchange="togglePollSection(this.checked)" class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer">
+            </div>
+
+            <div id="poll-inputs" class="space-y-2 hidden pt-1">
+              <input type="text" id="poll-question" placeholder="输入投票主题 (例如: 大家高数复习偏好哪款网课?)" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-1 focus:ring-indigo-500 focus:outline-none">
+              
+              <!-- 动态 2-6 个选项列表 -->
+              <div id="poll-options-container" class="space-y-1.5">
+                <!-- 选项行由 JS 动态初始化与增删 -->
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                <button type="button" id="add-poll-opt-btn" onclick="addPollOptionRow()" class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1 transition">
+                  <i class="fa-solid fa-plus-circle"></i> 添加选项 (<span id="poll-opt-count">2</span>/6)
+                </button>
+                <span class="text-[10px] text-slate-400 bg-white px-2 py-0.5 rounded border border-slate-200">
+                  🔒 防跟风规则：仅发布者或已投票用户可见票数
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="share-post-fields" class="space-y-3 hidden">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">选择你想引用的原帖子</label>
+            <select id="share-target-post-id" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white"></select>
+          </div>
+          <div>
+            <textarea id="share-content" rows="3" placeholder="写下你的推荐理由或分享短评..." class="w-full px-4 py-2 border border-slate-300 rounded-xl text-sm"></textarea>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">标签 Tags (以空格或逗号分隔)</label>
+          <input type="text" id="post-tags" placeholder="例如: 校园生活 摄影 二手闲置" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs">
+        </div>
+        <p id="post-error" class="text-xs text-red-500 hidden font-medium"></p>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" onclick="closeModal('post-modal')" class="px-4 py-2 border border-slate-300 rounded-xl text-xs text-slate-600">取消</button>
+          <button type="submit" class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-md">立即发布</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 10. 模态框：查看版本历史 -->
+  <div id="history-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-3xl w-full max-w-lg p-6 shadow-2xl fade-in max-h-[85vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-blue-600"></i> 帖子编辑版本留痕</h3>
+        <button onclick="closeModal('history-modal')" class="text-slate-400 hover:text-slate-600 text-2xl">&times;</button>
+      </div>
+      <div id="history-list" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- 11. 模态框：快速编辑帖子 -->
+  <div id="edit-post-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-3xl w-full max-w-lg p-6 shadow-2xl fade-in">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-base font-bold text-slate-900">编辑帖子内容</h3>
+        <button onclick="closeModal('edit-post-modal')" class="text-slate-400 hover:text-slate-600 text-2xl">&times;</button>
+      </div>
+      <form onsubmit="submitEditPost(event)" class="space-y-3">
+        <input type="hidden" id="edit-post-id">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">标题</label>
+          <input type="text" id="edit-post-title" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-semibold">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">正文</label>
+          <textarea id="edit-post-content" rows="4" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('edit-post-modal')" class="px-4 py-2 border border-slate-200 rounded-xl text-xs">取消</button>
+          <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold">确认更新并留痕</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 12. 模态框：举报帖子 -->
+  <div id="report-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl fade-in">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-1.5 text-red-600"><i class="fa-solid fa-triangle-exclamation"></i> 举报内容</h3>
+        <button onclick="closeModal('report-modal')" class="text-slate-400 hover:text-slate-600 text-2xl">&times;</button>
+      </div>
+      <form onsubmit="submitReportForm(event)" class="space-y-3">
+        <input type="hidden" id="report-post-id">
+        <div>
+          <label class="block text-xs text-slate-600 mb-1">请选择举报理由：</label>
+          <select id="report-reason" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white mb-2">
+            <option value="广告营销推广">广告营销推广</option>
+            <option value="侮辱谩骂与不友善言论">侮辱谩骂与不友善言论</option>
+            <option value="违法违规内容">违法违规内容</option>
+            <option value="其他原因">其他原因</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeModal('report-modal')" class="px-4 py-2 border border-slate-200 rounded-xl text-xs">取消</button>
+          <button type="submit" class="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-semibold">提交举报</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 11. 管理员后台管理弹窗 -->
+  <div id="admin-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-3xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-scale-up">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-red-50/60">
+        <div class="flex items-center gap-2.5 text-red-700">
+          <i class="fa-solid fa-shield-halved text-2xl"></i>
+          <div>
+            <h3 class="text-base font-bold text-slate-900 leading-none">社区风控与合规管理后台</h3>
+            <p class="text-[11px] text-slate-500 mt-1">处理违规举报工单、强制下架违规动态并通知双方</p>
+          </div>
+        </div>
+        <button onclick="closeModal('admin-modal')" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider">用户举报工单 (<span id="admin-report-count">0</span>)</h4>
+          <button onclick="loadAdminReports()" class="text-xs text-blue-600 hover:underline flex items-center gap-1 font-medium">
+            <i class="fa-solid fa-rotate"></i> 刷新列表
+          </button>
+        </div>
+
+        <div id="admin-reports-list" class="space-y-3">
+          <p class="text-xs text-slate-400 text-center py-8">正在获取举报工单...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右上角 Toast 提示容器 -->
+  <div id="toast-box" class="fixed top-6 right-6 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- 引入模块化拆分后的前端 JS 脚本 -->
+  <script src="js/api.js"></script>
+  <script src="js/media.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

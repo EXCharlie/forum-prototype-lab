@@ -1,0 +1,10 @@
+services:
+  forum-app-v2:
+    build: .
+    container_name: campus_forum_v2_container
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+

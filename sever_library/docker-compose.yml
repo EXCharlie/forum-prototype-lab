@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  student-score-app:
+    build: .
+    container_name: student_scores_server
+    restart: always
+    ports:
+      # 避免与本机 8000 端口冲突，宿主机映射至 8001 端口
+      - "8001:8000"
+    volumes:
+      # 挂载宿主机 data 目录，实现 SQLite 数据持久化
+      - ./data:/app/data
+      # 挂载前端静态目录，改动页面或 JS 立即生效
+      - ./static:/app/static
+    environment:
+      - PORT=8000
+

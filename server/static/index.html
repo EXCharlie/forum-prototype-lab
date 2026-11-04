@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>校园树洞与论坛 - Campus Forum</title>
+  <!-- Tailwind CSS 快速排版 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { background-color: #f3f4f6; font-family: system-ui, -apple-system, sans-serif; }
+    .fade-in { animation: fadeIn 0.2s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 顶部导航栏 -->
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3 cursor-pointer" onclick="loadPosts()">
+        <span class="text-2xl text-blue-600"><i class="fa-solid fa-graduation-cap"></i></span>
+        <div>
+          <h1 class="text-lg font-bold text-gray-800 leading-tight">校园生活论坛</h1>
+          <p class="text-xs text-gray-400">Docker 驱动的微型社区</p>
+        </div>
+      </div>
+      <div id="nav-actions" class="flex items-center space-x-3">
+        <!-- 未登录状态按钮 -->
+        <button id="btn-show-login" onclick="openAuthModal('login')" class="text-sm px-3.5 py-1.5 rounded-full border border-gray-300 hover:border-gray-400 text-gray-700">登录</button>
+        <button id="btn-show-register" onclick="openAuthModal('register')" class="text-sm px-3.5 py-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-sm font-medium">注册</button>
+
+        <!-- 已登录状态 (默认隐藏) -->
+        <div id="user-info" class="hidden flex items-center space-x-3">
+          <span class="text-sm text-gray-600 flex items-center gap-1">
+            <i class="fa-solid fa-user-circle text-gray-400 text-lg"></i>
+            <span id="display-username" class="font-semibold text-gray-800"></span>
+          </span>
+          <button onclick="openPostModal()" class="text-sm px-3.5 py-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-medium flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-pen"></i> 发帖
+          </button>
+          <button onclick="logout()" title="退出登录" class="text-sm text-gray-400 hover:text-red-500 px-2 py-1">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主体区域 -->
+  <main class="max-w-4xl mx-auto px-4 py-8 flex-1 w-full">
+    <!-- 发帖快捷栏 -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6 flex items-center gap-3">
+      <div class="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+        <i class="fa-regular fa-comment-dots text-lg"></i>
+      </div>
+      <input type="text" placeholder="校园里有什么新鲜事？点击这里发表想法..." onclick="checkAndOpenPostModal()" readonly class="bg-gray-50 hover:bg-gray-100 cursor-pointer flex-1 rounded-full px-4 py-2 text-sm text-gray-500 border border-gray-200 focus:outline-none transition">
+      <button onclick="checkAndOpenPostModal()" class="px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium shrink-0">发布</button>
+    </div>
+
+    <!-- 帖子列表 -->
+    <div id="posts-container" class="space-y-4">
+      <div class="text-center py-16 text-gray-400">
+        <i class="fa-solid fa-spinner fa-spin text-2xl mb-2"></i>
+        <p>正在载入精彩动态...</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- 底部版权 -->
+  <footer class="bg-white border-t border-gray-200 py-4 text-center text-xs text-gray-400">
+    <p>校园论坛实验版 • 容器化部署在 Docker 环境中</p>
+  </footer>
+
+  <!-- 模态框：登录 / 注册 -->
+  <div id="auth-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-xl fade-in mx-4">
+      <div class="flex justify-between items-center mb-5">
+        <h3 id="auth-modal-title" class="text-lg font-bold text-gray-800">欢迎登录</h3>
+        <button onclick="closeAuthModal()" class="text-gray-400 hover:text-gray-600 text-lg">&times;</button>
+      </div>
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">学号 / 用户名</label>
+          <input type="text" id="auth-username" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="例如: student01">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">密码</label>
+          <input type="password" id="auth-password" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="至少4位密码">
+        </div>
+        <p id="auth-error" class="text-xs text-red-500 hidden"></p>
+        <button type="submit" id="auth-submit-btn" class="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow transition">登录</button>
+      </form>
+      <div class="mt-4 text-center text-xs text-gray-500">
+        <span id="auth-switch-text">还没有账号？</span>
+        <button onclick="toggleAuthMode()" class="text-blue-600 font-medium hover:underline ml-1" id="auth-switch-btn">立即注册</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 模态框：发帖 -->
+  <div id="post-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden">
+    <div class="bg-white rounded-2xl w-full max-w-lg p-6 shadow-xl fade-in mx-4">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold text-gray-800">发布校园新鲜事</h3>
+        <button onclick="closePostModal()" class="text-gray-400 hover:text-gray-600 text-lg">&times;</button>
+      </div>
+      <form id="create-post-form" onsubmit="handleCreatePost(event)" class="space-y-4">
+        <div>
+          <input type="text" id="post-title" required placeholder="标题（简明扼要，如：图书馆几点开门？）" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium">
+        </div>
+        <div>
+          <textarea id="post-content" required rows="5" placeholder="详细内容...分享你的学习心得、校园日常或二手求购信息" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+        <p id="post-error" class="text-xs text-red-500 hidden"></p>
+        <div class="flex justify-end space-x-3 pt-2">
+          <button type="button" onclick="closePostModal()" class="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50">取消</button>
+          <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium shadow">立即发表</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let currentAuthMode = 'login'; // 'login' or 'register'
+    let token = localStorage.getItem('forum_token') || '';
+    let currentUser = localStorage.getItem('forum_username') || '';
+
+    // 初始化运行
+    window.addEventListener('DOMContentLoaded', () => {
+      updateNavState();
+      loadPosts();
+    });
+
+    function updateNavState() {
+      const btnLogin = document.getElementById('btn-show-login');
+      const btnRegister = document.getElementById('btn-show-register');
+      const userInfo = document.getElementById('user-info');
+      const displayUser = document.getElementById('display-username');
+
+      if (token && currentUser) {
+        btnLogin.classList.add('hidden');
+        btnRegister.classList.add('hidden');
+        userInfo.classList.remove('hidden');
+        displayUser.textContent = currentUser;
+      } else {
+        btnLogin.classList.remove('hidden');
+        btnRegister.classList.remove('hidden');
+        userInfo.classList.add('hidden');
+      }
+    }
+
+    // 模态框逻辑
+    function openAuthModal(mode) {
+      currentAuthMode = mode;
+      const title = document.getElementById('auth-modal-title');
+      const btn = document.getElementById('auth-submit-btn');
+      const switchText = document.getElementById('auth-switch-text');
+      const switchBtn = document.getElementById('auth-switch-btn');
+      const err = document.getElementById('auth-error');
+      err.classList.add('hidden');
+
+      if (mode === 'login') {
+        title.textContent = '账号登录';
+        btn.textContent = '立即登录';
+        switchText.textContent = '还没有账号？';
+        switchBtn.textContent = '立即注册';
+      } else {
+        title.textContent = '快速注册';
+        btn.textContent = '确认注册';
+        switchText.textContent = '已有账号？';
+        switchBtn.textContent = '去登录';
+      }
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').classList.add('hidden');
+      document.getElementById('auth-username').value = '';
+      document.getElementById('auth-password').value = '';
+    }
+
+    function toggleAuthMode() {
+      openAuthModal(currentAuthMode === 'login' ? 'register' : 'login');
+    }
+
+    function checkAndOpenPostModal() {
+      if (!token) {
+        openAuthModal('login');
+      } else {
+        openPostModal();
+      }
+    }
+
+    function openPostModal() {
+      document.getElementById('post-error').classList.add('hidden');
+      document.getElementById('post-modal').classList.remove('hidden');
+    }
+
+    function closePostModal() {
+      document.getElementById('post-modal').classList.add('hidden');
+      document.getElementById('post-title').value = '';
+      document.getElementById('post-content').value = '';
+    }
+
+    // 辅助函数：解析服务器响应
+    async function parseResponse(res) {
+      const contentType = res.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        return await res.json();
+      }
+      const text = await res.text();
+      return { detail: text || `服务器异常 (${res.status})` };
+    }
+
+    // 登录 / 注册请求
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const username = document.getElementById('auth-username').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const errEl = document.getElementById('auth-error');
+      errEl.classList.add('hidden');
+
+      try {
+        if (currentAuthMode === 'register') {
+          const res = await fetch('/api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+          });
+          const data = await parseResponse(res);
+          if (!res.ok) throw new Error(data.detail || '注册失败');
+          alert('注册成功，正在为您切换到登录！');
+          openAuthModal('login');
+          document.getElementById('auth-username').value = username;
+        } else {
+          // 登录使用的是 Form 表单 (FastAPI OAuth2 标准)
+          const formData = new URLSearchParams();
+          formData.append('username', username);
+          formData.append('password', password);
+
+          const res = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+          });
+          const data = await parseResponse(res);
+          if (!res.ok) throw new Error(data.detail || '登录失败');
+
+          token = data.access_token;
+          currentUser = data.username;
+          localStorage.setItem('forum_token', token);
+          localStorage.setItem('forum_username', currentUser);
+          closeAuthModal();
+          updateNavState();
+          loadPosts();
+        }
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function logout() {
+      token = '';
+      currentUser = '';
+      localStorage.removeItem('forum_token');
+      localStorage.removeItem('forum_username');
+      updateNavState();
+      loadPosts();
+    }
+
+    // 载入帖子
+    async function loadPosts() {
+      const container = document.getElementById('posts-container');
+      try {
+        const headers = {};
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const res = await fetch('/api/posts', { headers });
+        const posts = await res.json();
+
+        if (posts.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white rounded-xl border border-gray-200 p-12 text-center text-gray-400">
+              <i class="fa-regular fa-folder-open text-4xl mb-3 text-gray-300"></i>
+              <p class="font-medium text-gray-600">还没有人发帖哦</p>
+              <p class="text-xs text-gray-400 mt-1">成为第一个发布校园新鲜事的人吧！</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = posts.map(p => `
+          <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5 hover:border-gray-300 transition">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center space-x-2.5">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 text-white flex items-center justify-center font-bold text-xs uppercase">
+                  ${p.author_name.slice(0, 1)}
+                </div>
+                <div>
+                  <h4 class="text-sm font-semibold text-gray-800 leading-tight">${p.author_name}</h4>
+                  <span class="text-xs text-gray-400">${p.created_at}</span>
+                </div>
+              </div>
+            </div>
+
+            <h3 class="text-base font-bold text-gray-900 mb-2 leading-snug">${escapeHtml(p.title)}</h3>
+            <p class="text-sm text-gray-700 whitespace-pre-line leading-relaxed mb-4">${escapeHtml(p.content)}</p>
+
+            <div class="pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+              <button onclick="toggleLike(${p.id}, this)" class="flex items-center space-x-1.5 px-3 py-1.5 rounded-full transition ${p.has_liked ? 'text-red-500 bg-red-50 font-semibold' : 'text-gray-500 hover:bg-gray-100'}">
+                <i class="${p.has_liked ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
+                <span class="like-count">${p.likes_count}</span>
+                <span>点赞</span>
+              </button>
+              <span class="text-gray-400"># 校园交流</span>
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {
+        container.innerHTML = `<div class="p-6 text-center text-red-500 text-sm">加载失败，请检查网络或后端服务。</div>`;
+      }
+    }
+
+    // 发帖
+    async function handleCreatePost(e) {
+      e.preventDefault();
+      const title = document.getElementById('post-title').value.trim();
+      const content = document.getElementById('post-content').value.trim();
+      const errEl = document.getElementById('post-error');
+
+      try {
+        const res = await fetch('/api/posts', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ title, content })
+        });
+        const data = await parseResponse(res);
+        if (!res.ok) throw new Error(data.detail || '发帖失败');
+        closePostModal();
+        loadPosts();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    // 点赞
+    async function toggleLike(postId, btn) {
+      if (!token) {
+        openAuthModal('login');
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/posts/${postId}/like`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        if (!res.ok) throw new Error('点赞操作失败');
+        const data = await res.json();
+        
+        const countSpan = btn.querySelector('.like-count');
+        const icon = btn.querySelector('i');
+        countSpan.textContent = data.likes_count;
+
+        if (data.liked) {
+          btn.classList.add('text-red-500', 'bg-red-50', 'font-semibold');
+          btn.classList.remove('text-gray-500', 'hover:bg-gray-100');
+          icon.classList.remove('fa-regular');
+          icon.classList.add('fa-solid');
+        } else {
+          btn.classList.remove('text-red-500', 'bg-red-50', 'font-semibold');
+          btn.classList.add('text-gray-500', 'hover:bg-gray-100');
+          icon.classList.remove('fa-solid');
+          icon.classList.add('fa-regular');
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.innerText = text;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>
+

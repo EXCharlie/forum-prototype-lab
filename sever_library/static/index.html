@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>学生成绩登记管理系统 - 服务端演示</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800 flex flex-col font-sans">
+
+  <!-- 1. 顶部 Header 导航 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center text-lg shadow-sm">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold text-slate-900 leading-none">学生成绩登记管理系统</h1>
+            <span class="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-semibold tracking-wide">Web API 版</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">从 demo1.py 控制台循环升级为 FastAPI + SQLAlchemy 服务端</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4 text-xs">
+        <div class="hidden sm:flex items-center gap-3 bg-slate-100 px-3 py-1.5 rounded-full text-slate-600">
+          <span>学生总数: <strong id="stat-students-count" class="text-emerald-600 font-bold">0</strong> 人</span>
+          <span class="text-slate-300">|</span>
+          <span>录入成绩: <strong id="stat-scores-count" class="text-teal-600 font-bold">0</strong> 条</span>
+        </div>
+        <button onclick="loadAllStudents()" title="刷新全表数据" class="p-2 hover:bg-slate-100 rounded-full text-slate-500 hover:text-slate-700 transition">
+          <i class="fa-solid fa-rotate"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. 主页面标签切换区 -->
+  <main class="max-w-5xl mx-auto px-4 py-6 flex-1 w-full space-y-6">
+
+    <!-- Tab 选项卡 -->
+    <div class="flex border-b border-slate-200 space-x-2 text-sm font-semibold">
+      <button onclick="switchTab('query')" id="tab-btn-query" class="px-4 py-2.5 border-b-2 border-emerald-600 text-emerald-600 flex items-center gap-2 transition">
+        <i class="fa-solid fa-magnifying-glass"></i> <span>成绩查询 (查分)</span>
+      </button>
+      <button onclick="switchTab('score')" id="tab-btn-score" class="px-4 py-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition">
+        <i class="fa-solid fa-file-pen"></i> <span>批量录入考试成绩</span>
+      </button>
+      <button onclick="switchTab('student')" id="tab-btn-student" class="px-4 py-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition">
+        <i class="fa-solid fa-user-plus"></i> <span>批量添加学生</span>
+      </button>
+      <button onclick="switchTab('roster')" id="tab-btn-roster" class="px-4 py-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition">
+        <i class="fa-solid fa-table-list"></i> <span>全班成绩大表</span>
+      </button>
+    </div>
+
+    <!-- Tab 1: 成绩查询 (查分) -->
+    <section id="panel-query" class="space-y-4">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-id-card text-emerald-600"></i> 学生个人成绩单查询
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">对应原代码操作 3：输入学生学号（如 101）或姓名（如 张三）即可检索该学生各科成绩</p>
+        </div>
+
+        <form onsubmit="handleQueryStudent(event)" class="flex gap-2">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+            <input type="text" id="query-keyword" placeholder="输入学号或姓名进行查询 (例如: 101 或 张三)..." class="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-slate-50/50">
+          </div>
+          <button type="submit" class="px-6 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow-xs flex items-center gap-1.5 transition">
+            <span>查询成绩</span>
+          </button>
+        </form>
+
+        <!-- 查询结果展示卡片 -->
+        <div id="query-result-box" class="hidden pt-4 border-t border-slate-100 space-y-4 animate-fade-in">
+          <div class="flex items-center justify-between bg-emerald-50/70 p-4 rounded-xl border border-emerald-100">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center text-lg font-bold">
+                <span id="res-avatar-initial">生</span>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 id="res-student-name" class="text-base font-bold text-slate-900">张三</h3>
+                  <span class="text-xs bg-white text-emerald-700 font-mono font-bold px-2 py-0.5 rounded border border-emerald-200">学号: <span id="res-student-id">101</span></span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">个人成绩单统计档案</p>
+              </div>
+            </div>
+            <div class="flex gap-6 text-right">
+              <div>
+                <p class="text-[11px] text-slate-500">已考科目</p>
+                <p id="res-subject-count" class="text-lg font-bold text-slate-800 font-mono">0</p>
+              </div>
+              <div>
+                <p class="text-[11px] text-slate-500">总分</p>
+                <p id="res-total-score" class="text-lg font-bold text-emerald-600 font-mono">0</p>
+              </div>
+              <div>
+                <p class="text-[11px] text-slate-500">平均分</p>
+                <p id="res-avg-score" class="text-lg font-bold text-teal-600 font-mono">0.0</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 各科详细表格 -->
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-600 font-semibold uppercase tracking-wider">
+                <tr>
+                  <th class="px-4 py-2.5">#</th>
+                  <th class="px-4 py-2.5">考试科目</th>
+                  <th class="px-4 py-2.5">得分</th>
+                  <th class="px-4 py-2.5">等级评价</th>
+                </tr>
+              </thead>
+              <tbody id="res-scores-tbody" class="divide-y divide-slate-100">
+                <!-- 动态填充 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="query-empty-box" class="hidden text-center py-10 text-slate-400 text-xs">
+          <i class="fa-regular fa-folder-open text-3xl mb-2 text-slate-300"></i>
+          <p id="query-empty-msg">未查询到该学生的成绩记录</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: 批量录入考试成绩 (对应操作 2) -->
+    <section id="panel-score" class="hidden space-y-4">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-file-pen text-emerald-600"></i> 批量录入考试成绩
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">对应原代码操作 2：指定考试科目后，可直接粘贴多行数据（每行一条：学号或姓名 成绩）</p>
+        </div>
+
+        <form onsubmit="handleSubmitBatchScore(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">1. 请输入本次考试科目：</label>
+            <div class="flex gap-2 items-center">
+              <input type="text" id="score-subject" placeholder="例如: 期中数学、大学英语、程序设计基础..." required class="flex-1 px-3.5 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <div class="flex gap-1">
+                <button type="button" onclick="setSubject('高等数学')" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded-lg">高数</button>
+                <button type="button" onclick="setSubject('大学英语')" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded-lg">英语</button>
+                <button type="button" onclick="setSubject('大学物理')" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded-lg">大物</button>
+                <button type="button" onclick="setSubject('计算机科学')" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded-lg">计科</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="block text-xs font-bold text-slate-700">2. 粘贴成绩列表（学号或姓名 成绩，每行一条）：</label>
+              <button type="button" onclick="fillSampleScores()" class="text-[11px] text-emerald-600 hover:underline">
+                <i class="fa-regular fa-paste"></i> 填入测试样例
+              </button>
+            </div>
+            <textarea id="score-text-content" rows="6" placeholder="输入学号或姓名、成绩，用空格或制表符分隔，例如：&#10;101 95&#10;张三 88&#10;103 76&#10;李四 92" class="w-full p-3 font-mono border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-slate-50/50"></textarea>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="submit" class="px-6 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5">
+              <i class="fa-solid fa-cloud-arrow-up"></i> <span>提交录入本次成绩</span>
+            </button>
+          </div>
+        </form>
+
+        <div id="score-feedback-box" class="hidden p-3.5 rounded-xl border text-xs"></div>
+      </div>
+    </section>
+
+    <!-- Tab 3: 批量添加学生 (对应操作 1) -->
+    <section id="panel-student" class="hidden space-y-4">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-user-plus text-emerald-600"></i> 批量添加学生学籍
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">对应原代码操作 1：输入学号与姓名，用空格分隔，每行一个学生</p>
+        </div>
+
+        <form onsubmit="handleSubmitBatchStudent(event)" class="space-y-4">
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="block text-xs font-bold text-slate-700">粘贴学生名单（学号 姓名，每行一条）：</label>
+              <button type="button" onclick="fillSampleStudents()" class="text-[11px] text-emerald-600 hover:underline">
+                <i class="fa-regular fa-paste"></i> 填入测试名单
+              </button>
+            </div>
+            <textarea id="student-text-content" rows="6" placeholder="输入学号和姓名，用空格或缩进分隔，例如：&#10;101 张三&#10;102 李四&#10;103 王五&#10;104 赵六" class="w-full p-3 font-mono border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-slate-50/50"></textarea>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="submit" class="px-6 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5">
+              <i class="fa-solid fa-check"></i> <span>批量录入学生</span>
+            </button>
+          </div>
+        </form>
+
+        <div id="student-feedback-box" class="hidden p-3.5 rounded-xl border text-xs"></div>
+      </div>
+    </section>
+
+    <!-- Tab 4: 全班成绩大表 -->
+    <section id="panel-roster" class="hidden space-y-4">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-table-list text-emerald-600"></i> 全校学生成绩汇总大表
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">实时汇总所有学生的考试成绩明细、总分与平均分</p>
+          </div>
+          <button onclick="loadAllStudents()" class="text-xs text-emerald-600 hover:underline flex items-center gap-1 font-semibold">
+            <i class="fa-solid fa-rotate"></i> 刷新列表
+          </button>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-600 font-semibold uppercase tracking-wider">
+              <tr>
+                <th class="px-4 py-3">学号</th>
+                <th class="px-4 py-3">姓名</th>
+                <th class="px-4 py-3">已考科目数</th>
+                <th class="px-4 py-3">各科成绩明细</th>
+                <th class="px-4 py-3">总分</th>
+                <th class="px-4 py-3">平均分</th>
+                <th class="px-4 py-3 text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="roster-tbody" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="7" class="text-center py-8 text-slate-400">正在载入学生花名册...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 3. 右上角浮动 Toast 提示 -->
+  <div id="toast-box" class="fixed top-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- 4. 前端交互 JavaScript -->
+  <script src="/static/app.js"></script>
+</body>
+</html>
+

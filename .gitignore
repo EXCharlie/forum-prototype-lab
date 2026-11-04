@@ -1,0 +1,15 @@
+
+# python
+__pycache__/
+*.pyc
+*.db
+.venv/
+
+# xcode SwiftAPP 单独开仓库
+/swiftapp/
+
+# docker
+data/
+
+# vscode
+.vscode/
