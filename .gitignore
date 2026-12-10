@@ -1,17 +1,17 @@
-
 # python
 __pycache__/
 *.pyc
 *.db
 .venv/
 
-# xcode SwiftAPP 单独开仓库
-/swiftapp/
+# iOS (单独管理仓库，不上传至此公共仓库)
+/ios/
 
 # docker
 data/
 
 # vscode
 .vscode/
+
 # macOS system files
 **/.DS_Store

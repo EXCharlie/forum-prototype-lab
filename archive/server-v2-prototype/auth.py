@@ -8,7 +8,7 @@ import bcrypt
 from jose import JWTError, jwt
 
 from database import get_db
-from models import User, UserBlock
+from models import User, UserBlock, UserOnlineStatus
 
 SECRET_KEY = "campus-forum-v2-super-secret-key-change-prod"
 ALGORITHM = "HS256"

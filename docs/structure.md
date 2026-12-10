@@ -1,0 +1,21 @@
+# 项目根目录结构
+
+- `.gitignore`：Git 忽略规则配置（忽略 Python 缓存、本地数据库、`.vscode`、`/ios/` 独立仓库等）。
+- `.gitattributes`：统一仓库换行符为 `LF`，避免 Mac 与 Windows 协作冲突。
+- `COLLABORATION.md`：团队隔离开发与 Git 协作简明说明。
+- `README.md`：项目总览、技术栈与快速启动说明。
+- `docker-compose.yml`：根目录统一 Docker Compose 编排，负责将 `backend/` 与 `web/` 挂载合体运行。
+- `backend/`：后端主工程目录（FastAPI + SQLAlchemy），支持无前端独立启动与 `/docs` 调试。
+- `web/`：Web 前端主工程目录，支持独立静态服务器调试，也可通过 `docker-compose.yml` 挂载至后端运行。
+- `ios/`：iOS 移动端本地预留目录（不纳入本公共仓库版本控制）。
+- `docs/`：共享文档中心：
+  - `docs/structure.md`：本仓库目录结构说明。
+  - `docs/meeting-notes.md`：团队会议纪要与阶段规划。
+  - `docs/api/`：后端接口文档。
+  - `docs/design/`：UI 设计规范与环境配置文档。
+  - `docs/logs/`：成员个人开发日志（按人名命名，如 `EXCharlie.md`）。
+- `archive/`：历史原型与学习实验代码归档（不再作为新功能开发目录）：
+  - `archive/server-v2-prototype/`：原 `server_new/`，完整校园论坛原型（用于环境跑通与代码串讲）。
+  - `archive/server-v1/`：原 `server/`，初代服务端版本。
+  - `archive/library-demo/`：原 `sever_library/`，学生成绩管理微服务演示。
+  - `archive/sqlalchemy-lab/`：原 `SQLAlchemyTest/`，SQLAlchemy ORM 练习代码。

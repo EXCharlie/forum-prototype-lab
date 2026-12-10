@@ -1,0 +1,11 @@
+services:
+  forum-backend:
+    build: ./backend
+    container_name: campus_forum_dev
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - ./backend/data:/app/data
+      - ./web:/app/static
+    restart: unless-stopped

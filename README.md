@@ -1,51 +1,33 @@
-# forum-prototype-lab
+# 面向多端协同的现代化校园交流论坛
 
-论坛开发前置技术预研实验仓库，非最终成品。
+本项目致力于构建一套轻量、现代化的校园论坛系统，包含后端 API、Web 端与 iOS 端，支持 Docker 容器化一键启动与前后端隔离开发。
 
-本项目主要包含校园论坛系统服务端、学生成绩管理微服务及相关开发实验模块，支持 Docker 容器化一键部署与运行。
+## 技术栈
 
----
+- **后端服务**：Python (FastAPI) + SQLAlchemy
+- **数据库**：SQLite（原型期）/ PostgreSQL 16（目标生产库）
+- **Web 前端**：HTML + CSS + JS（独立目录，支持本地独立调试与容器挂载合体）
+- **iOS 客户端**：Swift / Xcode（本地 `ios/` 目录独立仓库管理）
+- **容器编排**：Docker Compose
 
-## 技术栈与选型
+## 目录结构
 
-- **服务部署**：部署在 Docker 容器中，方便跨平台一键部署与团队成员之间同步进度。
-- **服务器后端**：Python (FastAPI)
-- **数据库**：PostgreSQL 16
-- **Web 电脑端**：静态 HTML + JS + CSS（响应式轻量方案）
-  - 注册与登录：采用轻量级方案，仅需输入用户名、密码与图形验证码，不考虑手机号、邮箱等真实身份验证。
-- **手机端**：iOS (Xcode / Swift 原生开发)
-
----
-
-## 核心模块说明
-
-- **`server_new/`（核心主服务）**：
-  - 基于 FastAPI + SQLAlchemy 构建的现代化校园论坛系统原型。
-  - 支持用户认证、发帖互动、评论点赞、匿名投票、在线状态感知及管理后台。
-  - 默认宿主机运行端口：`8000`（Web 界面：`http://localhost:8000`）。
-
-- **`sever_library/`（微服务演示）**：
-  - 从命令行脚本 `demo1.py` 改造而来的学生成绩与学籍管理微服务。
-  - 支持多行文本批量录入学生与成绩、按学号/姓名查分、全校花名册均分汇总。
-  - 默认宿主机运行端口：`8001`（Web 界面：`http://localhost:8001`）。
-
-- **`documents/`**：系统接口文档与开发规范说明。
-- **`DevelopingLog/`**：项目开发日志与工程目录架构记录。
-- **`SQLAlchemyTest/` & `server/`**：早期技术预研与初代测试代码。
-- **`swiftapp/`**：预留的 iOS 移动端客户端工程目录。
-
----
+- `backend/`：后端成员负责，FastAPI + SQLAlchemy 工程模板
+- `web/`：Web 前端成员负责，独立静态页面模板
+- `ios/`：iOS 成员本地预留目录（已在 `.gitignore` 中忽略，不上传公共仓库）
+- `docs/`：团队文档中心（结构说明、会议纪要、API 文档、设计文档、`logs/` 个人开发日志）
+- `archive/`：历史原型与实验归档（含 `server-v2-prototype`、`server-v1`、`library-demo`、`sqlalchemy-lab`）
+- `COLLABORATION.md`：团队隔离开发与协作简明指南
+- `docker-compose.yml`：根目录一键联调编排文件
 
 ## 快速启动
 
-各服务均支持 Docker Compose 独立运行：
-
 ```bash
-# 启动校园论坛主服务 (端口 8000)
-cd server_new
-docker compose up -d
-
-# 启动学生成绩管理服务 (端口 8001)
-cd ../sever_library
-docker compose up -d
+# 在仓库根目录启动（自动组装 backend + web）
+docker compose up -d --build
 ```
+
+启动后访问：
+- Web 首页：`http://localhost:8000`
+- 后端 Swagger 接口文档：`http://localhost:8000/docs`
+- 健康检查：`http://localhost:8000/api/health`

@@ -74,6 +74,7 @@ docker compose restart          重启，没有修改源代码，服务器卡住
 
 2026/11/4
 怎么从简单的“学生与借书记录”python脚本到Web服务器搭建？
+case:sever_library
 ***
 由原本的demo1.py拆分成的承担不同角色的py文件。
 1. database.py
@@ -99,7 +100,37 @@ Web新增，主要用来转换 前端发来的JSON请求 和 后端使用的结�
 4. main.py
 新增，FastAPI 核心路由、业务接口与静态网页挂载
 ***
+#### 知识点：FastAPI
+FastAPI 是一个专为构建现代 Web API（后端服务）而生的 Python 高性能框架。
+功能：路由分配系统（@app.get / @app.post ），数据格式校验（Pydantic），Swagger 自动文档（根据代码自动生成API文档），依赖注入（减少模版代码）
+
+> tips:依赖注入case
+> ```python
+> @app.get("/api/students")
+> def list_students():
+>         db = SessionLocal()  # 1. 自己拿连接
+>     try:
+>             students = db.query(Student).all()
+>     return students
+>     finally:
+>             db.close()       # 2. 必须记住手动关！万一写漏了，数据库就爆了！
+> ```
+> 有了 Depends(get_db)依赖注入
+> ```python
+> @app.get("/api/students")
+> def list_students(db: Session = Depends(get_db)):
+> # 拿到 db 直接用！打开连接、关闭连接全被 FastAPI 在背后包办了
+> return db.query(Student).all()
+> ```
+
+
 #### 知识点：HTTP请求/响应
+
+现代互联网规范（RESTful 架构）
+GET    /api/students/101  👉 获取 101 号学生
+POST   /api/students      👉 新增 一个学生
+PUT    /api/students/101  👉 修改 101 号学生
+DELETE /api/students/101  👉 删除 101 号学生
 
 ***
 是否有必要考虑使用vue3完整前端工程？
@@ -107,3 +138,46 @@ Web新增，主要用来转换 前端发来的JSON请求 和 后端使用的结�
 因此，目前的static部署是最佳选择。
 
 
+
+
+***
+2026/12/1
+case:server_new
+Combining all of the knowlegde above, try to build a campus forum website, uisng FAST api to mount the root of the website and AlchemySQL to manage the storage and Docker to contain the server environment.
+
+###
+1. File Classification by Technology
+##### FastAPI Layer (Web Framework — the "traffic controller")
+
+##### SQLAlchemy Layer (ORM — the "data translator")
+
+##### Docker Layer (Deployment — the "shipping container")
+
+##### Frontend (not FastAPI/SQL/Docker, but served by FastAPI)
+
+2. How They Work Together — The Request Lifecycle
+
+Startup sequence:
+
+code
+ 
+docker compose up
+  → Dockerfile builds image (Python 3.11 + pip install)
+  → uvicorn imports main.py
+  → main.py calls Base.metadata.create_all(engine)   ← SQLAlchemy scans models.py, CREATEs tables in SQLite
+  → main.py includes the 6 routers                    ← FastAPI now knows all URL endpoints
+  → uvicorn serves on 0.0.0.0:8000
+
+
+A typical request, e.g. "like a post":
+
+Browser — api.js sends POST /api/posts/42/like with Authorization: Bearer <JWT> header.
+FastAPI routing — main.py matched the path to routers/posts.py's router (prefix /api/posts).
+Dependency injection — FastAPI runs two Depends() functions before your handler:
+get_db() (database.py:12): opens a SQLAlchemy session, hands it to the handler, guarantees db.close() afterward.
+get_current_user() (auth.py:35): decodes the JWT with python-jose, queries User by the token's sub claim, raises 401 if invalid. It also piggyback-updates last_active_at for online-status (throttled to once per 20s).
+Handler logic — the router function uses ORM syntax: db.query(Post).filter(Post.id == 42).first(); SQLAlchemy translates this into SQL against SQLite.
+Models constrain the data — PostLike's UniqueConstraint(user_id, post_id) in models.py:247 prevents double-liking at the schema level; relationship() definitions let the code traverse post.author, post.comments without writing joins.
+Response — the dict returned is auto-serialized to JSON; a Notification row is also created, which routers/notifications.py later serves.
+
+Why Depends() is the glue: it's the mechanism that connects all three worlds — HTTP request (FastAPI) → authenticated user (auth.py + JWT) → database session (SQLAlchemy) — injected into every handler without boilerplate.
