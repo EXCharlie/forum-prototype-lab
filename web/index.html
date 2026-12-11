@@ -1,60 +1,115 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Campus Forum - Web Starter</title>
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      max-width: 640px;
-      margin: 60px auto;
-      padding: 0 20px;
-      color: #1f2937;
-    }
-    .card {
-      border: 1px solid #e5e7eb;
-      border-radius: 12px;
-      padding: 24px;
-      background: #f9fafb;
-    }
-    .status {
-      margin-top: 12px;
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 14px;
-    }
-    .ok { background: #dcfce7; color: #166534; }
-    .err { background: #fee2e2; color: #991b1b; }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>校园广场</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
 </head>
 <body>
-  <div class="card">
-    <h1>Campus Forum Web</h1>
-    <p>Web 前端最小模板已启动。</p>
-    <div id="status" class="status">正在检测后端连接...</div>
-  </div>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">校</span>校园广场</a>
+      <nav class="actions" aria-label="账号">
+        <button id="login" type="button">登录</button>
+        <button id="register" class="primary" type="button">注册</button>
+        <span id="account" class="account" hidden></span>
+        <button id="logout" type="button" hidden>退出</button>
+      </nav>
+    </div>
+  </header>
 
-  <script>
-    // 8000 端口合体运行时走相对路径；独立端口调试时自动指向后端 8000 端口
-    const API_BASE = window.location.port === "8000"
-      ? ""
-      : (localStorage.getItem("api_base") || "http://localhost:8000");
+  <main class="page">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-content">
+        <h1 id="hero-title">校园里的事，<br class="hero-break">来这里聊。</h1>
+        <p>分享校园日常，发起讨论，或向同学请教。</p>
+        <button id="new-post" class="hero-button" type="button">＋ 发起讨论</button>
+      </div>
+      <div class="hero-art" aria-hidden="true"><span></span><span></span><span></span></div>
+    </section>
 
-    async function checkBackend() {
-      const el = document.getElementById("status");
-      try {
-        const res = await fetch(`${API_BASE}/api/health`);
-        const data = await res.json();
-        el.className = "status ok";
-        el.textContent = `后端已连接 (${API_BASE || "同源"})：${JSON.stringify(data)}`;
-      } catch (err) {
-        el.className = "status err";
-        el.textContent = `未连接到后端 (${API_BASE || "同源"})，请确认 backend 已启动。`;
-      }
-    }
+    <div class="forum-layout">
+      <section class="feed" aria-labelledby="feed-title">
+        <div class="section-header">
+          <h2 id="feed-title">最新讨论</h2>
+          <button id="refresh" type="button">刷新</button>
+        </div>
+        <p id="feed-status" class="panel feed-status" role="status">正在加载帖子…</p>
+        <div id="posts" class="posts"></div>
+      </section>
+      <aside class="sidebar panel" aria-labelledby="browse-title">
+        <h2 id="browse-title">浏览帖子</h2>
+        <label for="search">搜索已加载的帖子</label>
+        <input id="search" type="search" placeholder="标题、正文或话题">
+        <h3>话题</h3>
+        <div id="topics" class="topics"></div>
+      </aside>
+    </div>
+    <noscript><p class="panel feed-status">请启用 JavaScript 后使用校园广场。</p></noscript>
+  </main>
 
-    checkBackend();
-  </script>
+  <dialog id="auth-dialog" aria-labelledby="auth-title">
+    <div class="section-header dialog-header">
+      <h2 id="auth-title"></h2>
+      <form method="dialog"><button type="submit">关闭</button></form>
+    </div>
+    <form id="auth-form" class="form-stack">
+      <label>用户名<input name="username" autocomplete="username" required minlength="2"></label>
+      <label id="nickname-field" hidden>昵称<input name="nickname" autocomplete="nickname"></label>
+      <label>密码<input name="password" type="password" autocomplete="current-password" required minlength="4"></label>
+      <p id="auth-status" class="feedback" role="status" hidden></p>
+      <button id="auth-submit" class="primary" type="submit"></button>
+    </form>
+    <button id="auth-switch" class="text-button" type="button"></button>
+  </dialog>
+
+  <dialog id="post-dialog" aria-labelledby="post-title">
+    <div class="section-header dialog-header">
+      <h2 id="post-title">发起讨论</h2>
+      <form method="dialog"><button type="submit">关闭</button></form>
+    </div>
+    <form id="post-form" class="form-stack">
+      <label>标题<input name="title" required></label>
+      <label>正文<textarea name="content" rows="5" required></textarea></label>
+      <label>话题（选填）<input name="tags" placeholder="用逗号分隔，例如 学习，图书馆"></label>
+      <p id="post-status" class="feedback" role="status" hidden></p>
+      <button id="post-submit" class="primary" type="submit">发布帖子</button>
+    </form>
+  </dialog>
+
+  <p id="notice" class="notice" role="status" hidden></p>
+
+  <template id="post-template">
+    <article class="panel post">
+      <header class="byline">
+        <span class="avatar" aria-hidden="true"></span>
+        <div><strong class="author"></strong><span class="post-date"></span></div>
+      </header>
+      <h3 class="post-title"></h3>
+      <p class="post-content"></p>
+      <div class="post-tags topics"></div>
+      <div class="post-actions">
+        <button class="post-like" type="button" aria-pressed="false"></button>
+        <button class="open-comments" type="button" aria-expanded="false"></button>
+      </div>
+      <section class="comments" aria-label="帖子评论" hidden>
+        <p class="comment-status feedback" role="status" hidden></p>
+        <button class="retry-comments" type="button" hidden>重新加载评论</button>
+        <ul class="comment-list"></ul>
+        <form class="comment-form form-stack">
+          <div class="reply-context" hidden>
+            <span class="reply-name"></span>
+            <button class="cancel-reply text-button" type="button">取消回复</button>
+          </div>
+          <label>写评论<textarea name="content_text" rows="2" required></textarea></label>
+          <p class="comment-error feedback" role="status" hidden></p>
+          <button class="primary" type="submit">发表评论</button>
+        </form>
+        <button class="login-to-comment" type="button">登录后参与讨论</button>
+      </section>
+    </article>
+  </template>
 </body>
 </html>
