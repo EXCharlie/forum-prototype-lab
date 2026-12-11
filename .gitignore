@@ -13,5 +13,7 @@ data/
 # vscode
 .vscode/
 
+.security/
+
 # macOS system files
 **/.DS_Store

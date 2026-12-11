@@ -11,11 +11,11 @@
 - `docs/`：共享文档中心：
   - `docs/structure.md`：本仓库目录结构说明。
   - `docs/meeting-notes.md`：团队会议纪要与阶段规划。
-  - `docs/api/`：后端接口文档。
+  - `docs/api/`：新版本后端接口文档。
   - `docs/design/`：UI 设计规范与环境配置文档。
-  - `docs/logs/`：成员个人开发日志（按人名命名，如 `EXCharlie.md`）。
+  - `docs/logs/`：成员个人开发日志
 - `archive/`：历史原型与学习实验代码归档（不再作为新功能开发目录）：
-  - `archive/server-v2-prototype/`：原 `server_new/`，完整校园论坛原型（用于环境跑通与代码串讲）。
-  - `archive/server-v1/`：原 `server/`，初代服务端版本。
-  - `archive/library-demo/`：原 `sever_library/`，学生成绩管理微服务演示。
-  - `archive/sqlalchemy-lab/`：原 `SQLAlchemyTest/`，SQLAlchemy ORM 练习代码。
+  - `archive/server-v2-prototype/`：完整校园论坛原型（含 `API_server_new.md`，用于环境跑通与代码串讲）。
+  - `archive/server-v1/`：初代服务端版本。
+  - `archive/library-demo/`：学生成绩管理微服务演示。
+  - `archive/sqlalchemy-lab/`：SQLAlchemy ORM 练习代码。
