@@ -11,6 +11,7 @@
 - `docs/`：共享文档中心：
   - `docs/structure.md`：本仓库目录结构说明。
   - `docs/meeting-notes.md`：团队会议纪要与阶段规划。
+  - `docs/commit-convention.md`：Git Commit 提交规范。
   - `docs/api/`：新版本后端接口文档。
   - `docs/design/`：UI 设计规范与环境配置文档。
   - `docs/logs/`：成员个人开发日志
