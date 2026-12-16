@@ -4,8 +4,15 @@ __pycache__/
 *.db
 .venv/
 
-# iOS (单独管理仓库，不上传至此公共仓库)
-/ios/
+# Xcode / Swift
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+DerivedData/
+*.moved-aside
+.swiftpm/
+build/
 
 # docker
 data/
