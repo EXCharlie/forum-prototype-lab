@@ -32,6 +32,9 @@ Planned：
 cobuild 一个完整prototype。
 明确分工，一个人做后端FAST api和ALchemySQL，一个人做web前端UI，一个人写ios app。
 一个人仅负责一个文件夹。然后需要存放每个人的日志。
-一周后交付能独立演示的demo，并拉取到组长本地，三个部分尝试合并跑一下，一起探讨有哪些需要改进的地方。
 
-接口对齐：以 API_server_new.md 的字段命名为准，先做最小闭环（注册/登录 + 帖子列表 + 发帖 + 评论/点赞）。
+TASK:
+直接在main分支进行修改，
+sunzunzhao负责后端backend文件夹（可以参考server-v2-prototype除了static文件夹的部分），zx-xt负责web前端开发（可以参考server-v2-prototype下static文件夹的部分），EXcharlie负责ios开发，严格接口对齐：以 docs/api/API_server_new.md 的字段命名为准，先做最小闭环（注册/登录 + 帖子列表 + 发帖 + 评论/点赞）。
+
+一周后（12/18）各自交付可以运行的版本，一起探讨有哪些需要改进的地方。
