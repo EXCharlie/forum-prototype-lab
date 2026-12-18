@@ -20,11 +20,11 @@
 [hidden] { display: none !important; }
 body { margin: 0; line-height: 1.55; }
 h1, h2, h3, p { margin: 0; }
-button, input, textarea { font: inherit; }
+button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid #587df1; outline-offset: 3px; }
-button:disabled { cursor: wait; opacity: .58; }
+button:disabled { cursor: default; opacity: .58; }
 
 button {
   padding: .5rem .85rem;
@@ -153,6 +153,27 @@ button:hover:not(:disabled) { background: var(--sky); }
   transform: rotate(-34deg);
 }
 
+.mode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  margin-top: 1rem;
+  padding: .7rem 1rem;
+}
+.mode-bar p { color: var(--muted); font-size: .87rem; overflow-wrap: anywhere; }
+.mode-bar nav { display: flex; flex-wrap: wrap; gap: .3rem; }
+.mode-bar a {
+  padding: .3rem .65rem;
+  border-radius: 7px;
+  color: var(--blue);
+  font-size: .85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.mode-bar a:hover, .mode-bar a[aria-current="true"] { background: var(--sky); }
+
 .forum-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(225px, 275px);
@@ -167,13 +188,24 @@ button:hover:not(:disabled) { background: var(--sky); }
 .section-header h2 { font-size: 1.35rem; }
 .feed-status { margin-top: 12px; padding: 1.2rem; color: var(--muted); overflow-wrap: anywhere; }
 .posts { display: grid; gap: 12px; margin-top: 12px; }
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: .6rem;
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: .86rem;
+}
 
 .sidebar { grid-area: sidebar; padding: 1.25rem; }
 .sidebar h2 { margin-bottom: 1rem; font-size: 1.1rem; }
 .sidebar h3 { margin: 1.25rem 0 .6rem; font-size: .93rem; }
 .sidebar label { display: block; margin-bottom: .4rem; }
+.sort-label { margin-top: .9rem; }
 
-input, textarea {
+input, select, textarea {
   width: 100%;
   min-width: 0;
   padding: .65rem .75rem;
@@ -260,6 +292,9 @@ dialog::backdrop { background: #04173da3; }
 .form-stack label { display: grid; gap: .35rem; }
 .text-button { padding-inline: 0; border: 0; background: transparent; color: var(--blue); }
 #auth-switch { margin-top: .75rem; }
+#demo-login { margin-left: .8rem; }
+.draft-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .7rem; }
+.draft-controls:has(p[hidden]) { display: none; }
 .feedback { color: var(--muted); font-size: .9rem; }
 .error { color: var(--red); }
 

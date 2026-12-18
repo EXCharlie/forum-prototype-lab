@@ -1,4 +1,4 @@
-import { apiBase, forumApi, session, setSession } from "./api.js";
+import { apiBase, demoMode, forumApi, session, setSession } from "./api.js";
 
 const byId = (id) => document.getElementById(id);
 const authDialog = byId("auth-dialog");
@@ -7,9 +7,15 @@ const postDialog = byId("post-dialog");
 const postForm = byId("post-form");
 const postsElement = byId("posts");
 const search = byId("search");
+const sort = byId("sort");
+const pageSize = 6;
+const draftFields = ["title", "content", "tags"];
+const dateFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "short", timeStyle: "short" });
 
 let authMode = "login";
 let activeTopic = "";
+let currentPage = 1;
+let pageCount = 1;
 let posts = [];
 let postCards = new Map();
 let feedState = "loading";
@@ -37,6 +43,14 @@ function updateAccount() {
   byId("logout").hidden = !session;
 }
 
+function showMode() {
+  byId("live-mode").setAttribute("aria-current", String(!demoMode));
+  byId("demo-mode").setAttribute("aria-current", String(demoMode));
+  byId("mode-description").textContent = demoMode
+    ? "演示内容保存在当前标签页，请使用虚拟账号。"
+    : `接口地址 ${apiBase}`;
+}
+
 function setAuthMode(mode, message = "") {
   authMode = mode;
   const registering = mode === "register";
@@ -46,6 +60,7 @@ function setAuthMode(mode, message = "") {
   authForm.elements.password.autocomplete = registering ? "new-password" : "current-password";
   byId("auth-submit").textContent = registering ? "注册账号" : "登录";
   byId("auth-switch").textContent = registering ? "已有账号？去登录" : "还没有账号？去注册";
+  byId("demo-login").hidden = !demoMode || registering;
   feedback(byId("auth-status"), message);
 }
 
@@ -89,12 +104,17 @@ async function submitAuth(event) {
       if (!user.access_token) throw new Error("登录响应中缺少访问令牌。");
       setSession(user);
       updateAccount();
+      restoreDraft();
       authDialog.close();
       notice(`欢迎，${user.nickname || username}。`);
       await loadPosts();
     }
   } catch (error) {
-    feedback(status, error.message, true);
+    const action = registering ? "注册" : "登录";
+    const message = !demoMode && [404, 405].includes(error.status)
+      ? `当前服务还未提供${action}接口。可以切换到本地演示体验。`
+      : error.message;
+    feedback(status, message, true);
   } finally {
     button.disabled = false;
     byId("auth-switch").disabled = false;
@@ -110,11 +130,46 @@ async function writeWithFeedback(button, action, showError = (message) => notice
     if (error.status === 401) {
       setSession(null);
       updateAccount();
+      postDialog.close();
+      restoreDraft();
       openAuth("login", "登录已失效，请重新登录。");
     }
     showError(error.message);
   } finally {
     button.disabled = false;
+  }
+}
+
+function draftKey() {
+  return `campus_forum_draft:${demoMode ? "demo" : apiBase}:${session.username}`;
+}
+
+function restoreDraft() {
+  postForm.reset();
+  feedback(byId("draft-status"));
+  byId("clear-draft").hidden = true;
+  if (!session) return;
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(draftKey())) || {};
+    for (const name of draftFields) postForm.elements[name].value = draft[name] ?? "";
+  } catch {
+    return;
+  }
+  byId("clear-draft").hidden = !draftFields.some((name) => postForm.elements[name].value);
+  if (!byId("clear-draft").hidden) feedback(byId("draft-status"), "已恢复本标签页的草稿。");
+}
+
+function saveDraft() {
+  if (!session) return;
+  const fields = Object.fromEntries(draftFields.map((name) => [name, postForm.elements[name].value]));
+  const hasDraft = Object.values(fields).some(Boolean);
+  byId("clear-draft").hidden = !hasDraft;
+  try {
+    if (hasDraft) sessionStorage.setItem(draftKey(), JSON.stringify(fields));
+    else sessionStorage.removeItem(draftKey());
+    feedback(byId("draft-status"), hasDraft ? "草稿已保存在本标签页。" : "");
+  } catch {
+    feedback(byId("draft-status"), "浏览器未能更新草稿。", true);
   }
 }
 
@@ -134,9 +189,12 @@ async function submitPost(event) {
     feedback(status, "正在发布…");
     await forumApi.createPost({ post_type: "normal", title, content, tags, images: [] });
     postForm.reset();
+    saveDraft();
     postDialog.close();
     search.value = "";
     activeTopic = "";
+    sort.value = "latest";
+    currentPage = 1;
     notice("帖子已发布。");
     await loadPosts();
   }, (message) => feedback(status, message, true));
@@ -147,13 +205,14 @@ function setLike(button, liked, count) {
   button.textContent = `${liked ? "♥" : "♡"} 赞 ${count ?? 0}`;
 }
 
-function bindLike(button, item, toggle) {
+function bindLike(button, item, toggle, onChange) {
   setLike(button, item.has_liked, item.likes_count);
   button.addEventListener("click", () => writeWithFeedback(button, async () => {
     const result = await toggle(item.id);
     item.has_liked = result.liked;
     item.likes_count = result.likes_count;
     setLike(button, result.liked, result.likes_count);
+    onChange?.();
   }));
 }
 
@@ -166,7 +225,7 @@ function topicButton(tag) {
   button.setAttribute("aria-pressed", String(tag === activeTopic));
   button.addEventListener("click", () => {
     activeTopic = tag && activeTopic !== tag ? tag : "";
-    filterPosts();
+    resetPage();
   });
   return button;
 }
@@ -181,17 +240,40 @@ function filterPosts() {
   for (const button of document.querySelectorAll("[data-topic]")) {
     button.setAttribute("aria-pressed", String(button.dataset.topic === activeTopic));
   }
-  let visibleCount = 0;
-  for (const post of posts) {
+  const ordered = sort.value === "likes"
+    ? [...posts].sort((first, second) => (second.likes_count || 0) - (first.likes_count || 0))
+    : posts;
+  const matching = ordered.filter((post) => {
     const tags = post.tags || [];
-    const searchableText = [post.title, post.content, ...tags].join(" ").toLowerCase();
-    const matches = (!activeTopic || tags.includes(activeTopic)) && searchableText.includes(keyword);
-    postCards.get(post.id).hidden = !matches;
-    if (matches) visibleCount += 1;
+    const text = [post.title, post.content, ...tags].join(" ").toLowerCase();
+    return (!activeTopic || tags.includes(activeTopic)) && text.includes(keyword);
+  });
+  pageCount = Math.max(1, Math.ceil(matching.length / pageSize));
+  currentPage = Math.min(currentPage, pageCount);
+  const start = (currentPage - 1) * pageSize;
+  const visiblePosts = new Set(matching.slice(start, start + pageSize).map(({ id }) => id));
+  for (const post of posts) {
+    const card = postCards.get(post.id);
+    card.hidden = !visiblePosts.has(post.id);
   }
+  const cards = ordered.map(({ id }) => postCards.get(id));
+  if (cards.some((card, index) => card !== postsElement.children[index])) {
+    const focused = document.activeElement;
+    postsElement.replaceChildren(...cards);
+    if (postsElement.contains(focused) && !focused.closest("[hidden]")) focused.focus();
+  }
+  byId("pagination").hidden = matching.length === 0;
+  byId("previous-page").disabled = currentPage === 1;
+  byId("next-page").disabled = currentPage === pageCount;
+  byId("page-label").textContent = `共 ${matching.length} 条 · 第 ${currentPage} / ${pageCount} 页`;
   if (feedState !== "ready") return;
   const message = !posts.length ? "还没有帖子，发起第一场讨论吧。" : "没有找到符合条件的帖子。";
-  feedback(byId("feed-status"), visibleCount ? "" : message);
+  feedback(byId("feed-status"), matching.length ? "" : message);
+}
+
+function resetPage() {
+  currentPage = 1;
+  filterPosts();
 }
 
 async function loadPosts() {
@@ -217,16 +299,22 @@ async function loadPosts() {
     filterPosts();
   } catch (error) {
     let message = error.message;
-    if ([404, 405].includes(error.status)) {
+    if (!demoMode && [404, 405].includes(error.status)) {
       const health = await forumApi.health().catch(() => null);
-      if (health?.status === "ok") message = "后端已经启动，当前还未提供帖子接口。";
+      if (health?.status === "ok") message = "后端已经启动，当前还未提供帖子接口。可切换到本地演示。";
     }
     if (currentRequest !== feedRequest) return;
     feedState = "error";
-    feedback(status, `${message} 服务地址：${apiBase}`, true);
+    feedback(status, message, true);
   } finally {
     if (currentRequest === feedRequest) byId("refresh").disabled = false;
   }
+}
+
+function displayDate(value) {
+  if (!value?.includes("T")) return value || "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : dateFormat.format(date);
 }
 
 function renderPost(post) {
@@ -242,11 +330,13 @@ function renderPost(post) {
     image.addEventListener("load", () => avatar.replaceChildren(image), { once: true });
   }
   card.querySelector(".author").textContent = author;
-  card.querySelector(".post-date").textContent = post.created_at || "";
+  card.querySelector(".post-date").textContent = displayDate(post.created_at);
   card.querySelector(".post-title").textContent = post.title || "无标题";
   card.querySelector(".post-content").textContent = post.content || "";
   card.querySelector(".post-tags").replaceChildren(...(post.tags || []).map((tag) => topicButton(tag)));
-  bindLike(card.querySelector(".post-like"), post, forumApi.likePost);
+  bindLike(card.querySelector(".post-like"), post, forumApi.likePost, () => {
+    if (sort.value === "likes") filterPosts();
+  });
   setupComments(card, post);
   return card;
 }
@@ -342,7 +432,7 @@ function renderComment(comment, rootId, selectReply) {
   const header = document.createElement("div");
   header.className = "comment-meta";
   author.textContent = comment.author_name || "匿名";
-  time.textContent = comment.created_at || "";
+  time.textContent = displayDate(comment.created_at);
   header.append(author, time);
 
   const body = document.createElement("p");
@@ -388,11 +478,34 @@ byId("new-post").addEventListener("click", () => {
   postDialog.showModal();
 });
 byId("auth-switch").addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
+byId("demo-login").addEventListener("click", () => {
+  authForm.elements.username.value = "campus_demo";
+  authForm.elements.password.value = "demo2026";
+  byId("auth-submit").focus();
+});
 byId("refresh").addEventListener("click", loadPosts);
-search.addEventListener("input", filterPosts);
+byId("previous-page").addEventListener("click", () => {
+  currentPage -= 1;
+  filterPosts();
+});
+byId("next-page").addEventListener("click", () => {
+  currentPage += 1;
+  filterPosts();
+});
+search.addEventListener("input", resetPage);
+sort.addEventListener("change", resetPage);
 authForm.addEventListener("submit", submitAuth);
 postForm.addEventListener("submit", submitPost);
+postForm.addEventListener("input", saveDraft);
+byId("clear-draft").addEventListener("click", () => {
+  if (!confirm("确定清空未发布的草稿吗？")) return;
+  postForm.reset();
+  saveDraft();
+  postForm.elements.title.focus();
+});
 
+showMode();
 updateAccount();
+restoreDraft();
 renderTopics();
 loadPosts();

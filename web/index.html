@@ -30,6 +30,14 @@
       <div class="hero-art" aria-hidden="true"><span></span><span></span><span></span></div>
     </section>
 
+    <section class="mode-bar panel" aria-label="数据来源">
+      <p id="mode-description">服务器模式</p>
+      <nav aria-label="切换数据来源">
+        <a id="live-mode" href="?mode=live" aria-current="true">连接服务器</a>
+        <a id="demo-mode" href="?mode=demo">本地演示</a>
+      </nav>
+    </section>
+
     <div class="forum-layout">
       <section class="feed" aria-labelledby="feed-title">
         <div class="section-header">
@@ -38,11 +46,21 @@
         </div>
         <p id="feed-status" class="panel feed-status" role="status">正在加载帖子…</p>
         <div id="posts" class="posts"></div>
+        <nav id="pagination" class="pagination" aria-label="帖子分页" hidden>
+          <button id="previous-page" type="button">上一页</button>
+          <span id="page-label" aria-live="polite"></span>
+          <button id="next-page" type="button">下一页</button>
+        </nav>
       </section>
       <aside class="sidebar panel" aria-labelledby="browse-title">
         <h2 id="browse-title">浏览帖子</h2>
         <label for="search">搜索已加载的帖子</label>
         <input id="search" type="search" placeholder="标题、正文或话题">
+        <label class="sort-label" for="sort">排序方式</label>
+        <select id="sort">
+          <option value="latest">最新发布</option>
+          <option value="likes">最多点赞</option>
+        </select>
         <h3>话题</h3>
         <div id="topics" class="topics"></div>
       </aside>
@@ -63,6 +81,7 @@
       <button id="auth-submit" class="primary" type="submit"></button>
     </form>
     <button id="auth-switch" class="text-button" type="button"></button>
+    <button id="demo-login" class="text-button" type="button" hidden>填入演示账号</button>
   </dialog>
 
   <dialog id="post-dialog" aria-labelledby="post-title">
@@ -75,6 +94,10 @@
       <label>正文<textarea name="content" rows="5" required></textarea></label>
       <label>话题（选填）<input name="tags" placeholder="用逗号分隔，例如 学习，图书馆"></label>
       <p id="post-status" class="feedback" role="status" hidden></p>
+      <div class="draft-controls">
+        <p id="draft-status" class="feedback" role="status" hidden></p>
+        <button id="clear-draft" class="text-button" type="button" hidden>清空草稿</button>
+      </div>
       <button id="post-submit" class="primary" type="submit">发布帖子</button>
     </form>
   </dialog>

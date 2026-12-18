@@ -1,14 +1,20 @@
-const SESSION_KEY = "campus_forum_session";
+import { createDemoApi } from "./demo-api.js";
+
+export const demoMode = new URLSearchParams(location.search).get("mode") === "demo";
 
 export const apiBase = (
   localStorage.getItem("api_base")
   || (location.port === "8000" ? location.origin : "http://localhost:8000")
 ).replace(/\/+$/, "");
 
+const sessionStore = demoMode ? sessionStorage : localStorage;
+const SESSION_KEY = demoMode ? "campus_forum_demo_session" : "campus_forum_session";
+
 function readSession() {
   try {
-    const saved = JSON.parse(localStorage.getItem(SESSION_KEY));
-    return saved?.access_token ? saved : null;
+    const saved = JSON.parse(sessionStore.getItem(SESSION_KEY));
+    if (!saved?.access_token || (saved.apiBase && saved.apiBase !== apiBase)) return null;
+    return saved;
   } catch {
     return null;
   }
@@ -19,9 +25,9 @@ export let session = readSession();
 export function setSession(user) {
   session = user;
   if (user) {
-    localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+    sessionStore.setItem(SESSION_KEY, JSON.stringify({ ...user, apiBase }));
   } else {
-    localStorage.removeItem(SESSION_KEY);
+    sessionStore.removeItem(SESSION_KEY);
   }
 }
 
@@ -66,9 +72,14 @@ async function request(path, { method = "GET", json, form, auth = true } = {}) {
   return data;
 }
 
-export const forumApi = {
+const liveApi = {
   health: () => request("/api/health", { auth: false }),
-  register: (json) => request("/api/register", { method: "POST", json, auth: false }),
+  async register(json) {
+    const result = await request("/api/register", { method: "POST", json, auth: false });
+    // 当前团队后端可能用 200 返回校验错误，只有带用户编号才表示创建成功。
+    if (!Number.isInteger(result.user_id)) throw new ApiError(400, result.message || "注册失败。");
+    return result;
+  },
   login: (form) => request("/api/login", { method: "POST", form, auth: false }),
   posts: () => request("/api/posts"),
   createPost: (json) => request("/api/posts", { method: "POST", json }),
@@ -77,3 +88,5 @@ export const forumApi = {
   createComment: (postId, json) => request(`/api/posts/${postId}/comments`, { method: "POST", json }),
   likeComment: (commentId) => request(`/api/comments/${commentId}/like`, { method: "POST" }),
 };
+
+export const forumApi = demoMode ? createDemoApi(() => session, ApiError) : liveApi;
